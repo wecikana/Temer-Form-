@@ -129,21 +129,11 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
 
     <fieldset>
       <legend>የደብዳቤ መረጃ · Letter</legend>
-      <div class="grid2">
-        <div data-f="letterDate">
-          <label>ቀን <small>· Letter date (E.C.)</small></label>
-          <div class="date3">
-            <select id="ldD" aria-label="Day"></select>
-            <select id="ldM" aria-label="Month"></select>
-            <input id="ldY" type="number" inputmode="numeric" aria-label="Year">
-          </div>
-          <div class="msg"></div>
-        </div>
-        <div data-f="addressee">
-          <label for="addressee">ለ አቶ/ወ/ሮ/ወ/ሪት <small>· To (optional)</small></label>
-          <input id="addressee" autocomplete="off">
-          <div class="msg"></div>
-        </div>
+      <div data-f="addressee">
+        <label for="addressee">ለ አቶ/ወ/ሮ/ወ/ሪት <small>· To (optional)</small></label>
+        <input id="addressee" autocomplete="off">
+        <div class="hint">የደብዳቤው ቀን በራሱ ይሞላል · The letter date is filled in automatically.</div>
+        <div class="msg"></div>
       </div>
     </fieldset>
 
@@ -157,7 +147,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
         </div>
         <div data-f="orgName">
           <label for="orgName">ድርጅት / የንግድ ሱቅ <small>· Shop name</small></label>
-          <input id="orgName" required>
+          <select id="orgName" required></select>
           <div class="msg"></div>
         </div>
       </div>
@@ -185,16 +175,16 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
     </fieldset>
 
     <fieldset>
-      <legend>ገንዘቡ የገባበት · To our account</legend>
+      <legend>የድርጅቱ ባንክ ቁጥር · Company's account number</legend>
       <div class="grid2">
         <div data-f="toBank">
-          <label for="toBank">ባንክ <small>· Receiving bank</small></label>
-          <input id="toBank" list="banks" required>
+          <label for="toBank">ባንክ <small>· Bank you deposited to</small></label>
+          <select id="toBank" required></select>
           <div class="msg"></div>
         </div>
         <div data-f="toAccount">
-          <label for="toAccount">የሂሳብ ቁጥር <small>· Receiving account number</small></label>
-          <input id="toAccount" inputmode="numeric" required>
+          <label for="toAccount">የድርጅቱ ባንክ ቁጥር <small>· Company's account number</small></label>
+          <input id="toAccount" readonly tabindex="-1" placeholder="ባንኩን ሲመርጡ ይሞላል · Fills in when you pick the bank">
           <div class="msg"></div>
         </div>
       </div>
@@ -352,19 +342,49 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0crKKyCMmOsr8DT9Fmkg
                greg: g.y+'-'+(g.m<10?'0':'')+g.m+'-'+(g.d<10?'0':'')+g.d, gregNice: g.d+' '+GM[g.m-1]+' '+g.y };
     };
   }
-  var letterDate = setupDate('ld', today);
   var depositDate = setupDate('dd', today);
   function showGreg(){ var v=depositDate(); $('ddGreg').textContent = v ? '= '+v.gregNice+' (Gregorian)' : ''; }
   ['ddD','ddM','ddY'].forEach(function(id){ $(id).addEventListener('change',showGreg); $(id).addEventListener('input',showGreg); });
   showGreg();
 
-  // ---------- presets from Code.gs (your shop name, bank, account) ----------
+  // ---------- shops and company accounts ----------
+  // The lists in Code.gs are the master copy: they load from your script when
+  // the page opens. These are only used if that can't be reached.
+  var SHOPS = ['Ajwa'];
+  var ACCOUNTS = [
+    { bank: 'የኢትዮጵያ ንግድ ባንክ (CBE)',      account: '1000743851246' },
+    { bank: 'አቢሲኒያ ባንክ (BOA)',           account: '251084629' },
+    { bank: 'አዋሽ ባንክ (Awash)',            account: '014101735770100' },
+    { bank: 'ዳሽን ባንክ (Dashen)',            account: '7956397232811' },
+    { bank: 'የኦሮሚያ ኅብረት ሥራ ባንክ (Coop)', account: '1023500243108' },
+    { bank: 'ዘምዘም ባንክ (ZamZam)',          account: '0080090710301' },
+    { bank: 'ሂጅራ ባንክ (Hijra)',             account: '1011990920001' }
+  ];
+  function opt(value, label){ var o=document.createElement('option'); o.value=value; o.textContent=label; return o; }
+  function fillLists(){
+    var shop=$('orgName'), keepShop=shop.value, bankSel=$('toBank'), keepBank=bankSel.value;
+    shop.innerHTML=''; shop.appendChild(opt('','— ድርጅት ይምረጡ · Choose the shop —'));
+    SHOPS.forEach(function(n){ shop.appendChild(opt(n,n)); });
+    if (SHOPS.length===1) shop.value=SHOPS[0]; else if (SHOPS.indexOf(keepShop)>=0) shop.value=keepShop;
+    bankSel.innerHTML=''; bankSel.appendChild(opt('','— ባንክ ይምረጡ · Choose the bank —'));
+    ACCOUNTS.forEach(function(a){ bankSel.appendChild(opt(a.bank,a.bank)); });
+    bankSel.value = ACCOUNTS.some(function(a){ return a.bank===keepBank; }) ? keepBank : '';
+    syncAccount();
+  }
+  function syncAccount(){
+    var b=$('toBank').value, a=ACCOUNTS.filter(function(x){ return x.bank===b; })[0];
+    $('toAccount').value = a ? a.account : '';
+    if (a) clearErr('toAccount');
+  }
+  $('toBank').addEventListener('change', syncAccount);
+  fillLists();
   if (!/PASTE_/.test(SCRIPT_URL)) fetch(SCRIPT_URL + '?action=config').then(function(r){ return r.json(); }).then(function(c){
     CFG = c || {};
-    [['addressee','addressee'],['orgName','orgName'],['toBank','receivingBank'],['toAccount','receivingAccount']].forEach(function(p){
-      if (CFG[p[1]]) { var el=$(p[0]); el.value=CFG[p[1]]; el.readOnly=true; clearErr(p[0]); }
-    });
-  }).catch(function(){ /* fields stay editable; the server still applies your settings */ });
+    if (CFG.shops && CFG.shops.length) SHOPS = CFG.shops;
+    if (CFG.accounts && CFG.accounts.length) ACCOUNTS = CFG.accounts;
+    fillLists();
+    if (CFG.addressee) { $('addressee').value=CFG.addressee; $('addressee').readOnly=true; }
+  }).catch(function(){ /* built-in lists above stay in use; the server still checks the account */ });
   $('sameName').onclick = function(){ $('payerName').value = $('customerName').value; };
 
   // ---------- signature pad ----------
@@ -542,7 +562,7 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0crKKyCMmOsr8DT9Fmkg
   function setErr(name,msg){ var f=field(name); f.classList.add('bad'); f.querySelector('.msg').textContent=msg; }
   function clearErr(name){ var f=field(name); if(!f) return; f.classList.remove('bad'); f.querySelector('.msg').textContent=''; }
   document.querySelectorAll('[data-f] input, [data-f] select').forEach(function(el){
-    el.addEventListener('input',function(){ clearErr(el.closest('[data-f]').dataset.f); });
+    ['input','change'].forEach(function(ev){ el.addEventListener(ev,function(){ clearErr(el.closest('[data-f]').dataset.f); }); });
   });
   function val(id){ return $(id).value.replace(/\s+/g,' ').trim(); }
 
@@ -550,9 +570,9 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0crKKyCMmOsr8DT9Fmkg
     var errs=0, d={};
     function need(id,msg){ d[id]=val(id); if(!d[id]){ setErr(id,msg); errs++; } }
     need('customerName','ስምዎን ያስገቡ · Enter your full name.');
-    need('orgName','የድርጅቱን ስም ያስገቡ · Enter the shop name.');
+    need('orgName','ድርጅቱን ይምረጡ · Choose the shop.');
     need('fromBank','ባንኩን ይምረጡ · Choose your bank.');
-    need('toBank','ባንኩን ይምረጡ · Choose the receiving bank.');
+    need('toBank','ገንዘቡ የገባበትን ባንክ ይምረጡ · Choose the bank you deposited to.');
     need('payerName','ስም ያስገቡ · Enter who the purchase is for.');
     d.addressee=val('addressee');
     var amt=Number(val('amount').replace(/,/g,''));
@@ -561,8 +581,9 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0crKKyCMmOsr8DT9Fmkg
       var s=val(id).replace(/[\s-]/g,'');
       if(!/^\d{6,20}$/.test(s)){ setErr(id,'ቁጥር ብቻ (6–20 አሃዝ) · Digits only, 6–20 digits.'); errs++; } else d[id]=s;
     });
-    var ld=letterDate(), dd=depositDate();
-    if(!ld){ setErr('letterDate','ቀኑን ያስተካክሉ · Check the date.'); errs++; } else d.letterDate=ld.ec;
+    var dd=depositDate();
+    // Letter date = today (the server stamps the real submission date).
+    d.letterDate = today.d+'/'+(today.m<10?'0':'')+today.m+'/'+today.y;
     if(!dd){ setErr('depositDate','ቀኑን ያስተካክሉ · Check the date.'); errs++; } else { d.depositDate=dd.ec; d.depositDateGregorian=dd.greg; d._ddWords=dd.ec; }
     if (CFG.requirePhotos !== false && !(shots.selfie && shots.idFront && shots.idBack)) {
       setErr('photos','የራስ ፎቶ እና የመታወቂያ ፊትና ጀርባ ያንሱ · Take the selfie and both sides of the ID.'); errs++;
