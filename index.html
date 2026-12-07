@@ -128,16 +128,6 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
     <div class="alert" id="formAlert" hidden></div>
 
     <fieldset>
-      <legend>የደብዳቤ መረጃ · Letter</legend>
-      <div data-f="addressee">
-        <label for="addressee">ለ አቶ/ወ/ሮ/ወ/ሪት <small>· To (optional)</small></label>
-        <input id="addressee" autocomplete="off">
-        <div class="hint">የደብዳቤው ቀን በራሱ ይሞላል · The letter date is filled in automatically.</div>
-        <div class="msg"></div>
-      </div>
-    </fieldset>
-
-    <fieldset>
       <legend>የእርስዎ መረጃ · Your details</legend>
       <div class="grid2">
         <div data-f="customerName">
@@ -163,7 +153,8 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
       <div class="grid2">
         <div data-f="fromBank">
           <label for="fromBank">ባንክ <small>· Your bank</small></label>
-          <input id="fromBank" list="banks" required>
+          <select id="fromBank" required></select>
+          <input id="fromBankOther" placeholder="የባንኩን ስም ይጻፉ · Type the bank name" hidden style="margin-top:6px">
           <div class="msg"></div>
         </div>
         <div data-f="fromAccount">
@@ -293,15 +284,6 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
   </div>
 </div>
 
-<datalist id="banks">
-  <option value="የኢትዮጵያ ንግድ ባንክ (CBE)"><option value="አዋሽ ባንክ"><option value="ዳሽን ባንክ"><option value="አቢሲኒያ ባንክ">
-  <option value="ወጋገን ባንክ"><option value="ሕብረት ባንክ"><option value="ንብ ኢንተርናሽናል ባንክ"><option value="የኦሮሚያ ኅብረት ሥራ ባንክ (Coop)">
-  <option value="አንበሳ ኢንተርናሽናል ባንክ"><option value="ዘመን ባንክ"><option value="ቡና ባንክ"><option value="ብርሃን ባንክ">
-  <option value="አባይ ባንክ"><option value="አዲስ ኢንተርናሽናል ባንክ"><option value="እናት ባንክ"><option value="ግሎባል ባንክ ኢትዮጵያ">
-  <option value="ኦሮሚያ ባንክ"><option value="አማራ ባንክ"><option value="ፀሐይ ባንክ"><option value="ሲንቄ ባንክ">
-  <option value="አሐዱ ባንክ"><option value="ጎህ ቤቶች ባንክ"><option value="ሂጅራ ባንክ"><option value="ዘምዘም ባንክ">
-  <option value="ፀደይ ባንክ"><option value="ጋዳ ባንክ"><option value="ሲዳማ ባንክ"><option value="ራሚስ ባንክ">
-</datalist>
 
 <script>
 // ▼▼ Paste your Apps Script Web app URL here (it ends in /exec) ▼▼
@@ -352,13 +334,26 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0crKKyCMmOsr8DT9Fmkg
   // the page opens. These are only used if that can't be reached.
   var SHOPS = ['Ajwa'];
   var ACCOUNTS = [
-    { bank: 'የኢትዮጵያ ንግድ ባንክ (CBE)',      account: '1000743851246' },
-    { bank: 'አቢሲኒያ ባንክ (BOA)',           account: '251084629' },
-    { bank: 'አዋሽ ባንክ (Awash)',            account: '014101735770100' },
-    { bank: 'ዳሽን ባንክ (Dashen)',            account: '7956397232811' },
-    { bank: 'የኦሮሚያ ኅብረት ሥራ ባንክ (Coop)', account: '1023500243108' },
-    { bank: 'ዘምዘም ባንክ (ZamZam)',          account: '0080090710301' },
-    { bank: 'ሂጅራ ባንክ (Hijra)',             account: '1011990920001' }
+    { bank: 'የኢትዮጵያ ንግድ ባንክ',      en: 'Commercial Bank of Ethiopia (CBE)', account: '1000743851246' },
+    { bank: 'አቢሲኒያ ባንክ',           en: 'Bank of Abyssinia (BOA)',           account: '251084629' },
+    { bank: 'አዋሽ ባንክ',              en: 'Awash Bank',                        account: '014101735770100' },
+    { bank: 'ዳሽን ባንክ',              en: 'Dashen Bank',                       account: '7956397232811' },
+    { bank: 'የኦሮሚያ ኅብረት ሥራ ባንክ',  en: 'Cooperative Bank of Oromia (Coop)', account: '1023500243108' },
+    { bank: 'ዘምዘም ባንክ',             en: 'ZamZam Bank',                       account: '0080090710301' },
+    { bank: 'ሂጅራ ባንክ',              en: 'Hijra Bank',                        account: '1011990920001' }
+  ];
+  // Banks for the customer's own account (Amharic · English).
+  var ALL_BANKS = [
+    ['የኢትዮጵያ ንግድ ባንክ','Commercial Bank of Ethiopia (CBE)'], ['አዋሽ ባንክ','Awash Bank'], ['ዳሽን ባንክ','Dashen Bank'],
+    ['አቢሲኒያ ባንክ','Bank of Abyssinia (BOA)'], ['ወጋገን ባንክ','Wegagen Bank'], ['ሕብረት ባንክ','Hibret Bank'],
+    ['ንብ ኢንተርናሽናል ባንክ','Nib International Bank'], ['የኦሮሚያ ኅብረት ሥራ ባንክ','Cooperative Bank of Oromia (Coop)'],
+    ['አንበሳ ኢንተርናሽናል ባንክ','Lion International Bank'], ['ዘመን ባንክ','Zemen Bank'], ['ቡና ባንክ','Bunna Bank'],
+    ['ብርሃን ባንክ','Berhan Bank'], ['አባይ ባንክ','Abay Bank'], ['አዲስ ኢንተርናሽናል ባንክ','Addis International Bank'],
+    ['እናት ባንክ','Enat Bank'], ['ግሎባል ባንክ ኢትዮጵያ','Global Bank Ethiopia'], ['ኦሮሚያ ባንክ','Oromia Bank'],
+    ['አማራ ባንክ','Amhara Bank'], ['ፀሐይ ባንክ','Tsehay Bank'], ['ሲንቄ ባንክ','Siinqee Bank'], ['አሐዱ ባንክ','Ahadu Bank'],
+    ['ጎህ ቤቶች ባንክ','Goh Betoch Bank'], ['ሂጅራ ባንክ','Hijra Bank'], ['ዘምዘም ባንክ','ZamZam Bank'],
+    ['ፀደይ ባንክ','Tsedey Bank'], ['ጋዳ ባንክ','Gadaa Bank'], ['ሲዳማ ባንክ','Sidama Bank'], ['ራሚስ ባንክ','Rammis Bank'],
+    ['የኢትዮጵያ ልማት ባንክ','Development Bank of Ethiopia']
   ];
   function opt(value, label){ var o=document.createElement('option'); o.value=value; o.textContent=label; return o; }
   function fillLists(){
@@ -367,7 +362,7 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0crKKyCMmOsr8DT9Fmkg
     SHOPS.forEach(function(n){ shop.appendChild(opt(n,n)); });
     if (SHOPS.length===1) shop.value=SHOPS[0]; else if (SHOPS.indexOf(keepShop)>=0) shop.value=keepShop;
     bankSel.innerHTML=''; bankSel.appendChild(opt('','— ባንክ ይምረጡ · Choose the bank —'));
-    ACCOUNTS.forEach(function(a){ bankSel.appendChild(opt(a.bank,a.bank)); });
+    ACCOUNTS.forEach(function(a){ bankSel.appendChild(opt(a.bank, a.en ? a.bank+' · '+a.en : a.bank)); });
     bankSel.value = ACCOUNTS.some(function(a){ return a.bank===keepBank; }) ? keepBank : '';
     syncAccount();
   }
@@ -378,12 +373,21 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0crKKyCMmOsr8DT9Fmkg
   }
   $('toBank').addEventListener('change', syncAccount);
   fillLists();
+  (function(){
+    var fb=$('fromBank');
+    fb.appendChild(opt('','— ባንክ ይምረጡ · Choose your bank —'));
+    ALL_BANKS.forEach(function(b){ fb.appendChild(opt(b[0], b[0]+' · '+b[1])); });
+    fb.appendChild(opt('__other','ሌላ ባንክ · Other bank'));
+    fb.addEventListener('change',function(){
+      var other=fb.value==='__other'; $('fromBankOther').hidden=!other; if(other) $('fromBankOther').focus();
+    });
+    $('fromBankOther').addEventListener('input',function(){ clearErr('fromBank'); });
+  })();
   if (!/PASTE_/.test(SCRIPT_URL)) fetch(SCRIPT_URL + '?action=config').then(function(r){ return r.json(); }).then(function(c){
     CFG = c || {};
     if (CFG.shops && CFG.shops.length) SHOPS = CFG.shops;
     if (CFG.accounts && CFG.accounts.length) ACCOUNTS = CFG.accounts;
     fillLists();
-    if (CFG.addressee) { $('addressee').value=CFG.addressee; $('addressee').readOnly=true; }
   }).catch(function(){ /* built-in lists above stay in use; the server still checks the account */ });
   $('sameName').onclick = function(){ $('payerName').value = $('customerName').value; };
 
@@ -571,10 +575,11 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0crKKyCMmOsr8DT9Fmkg
     function need(id,msg){ d[id]=val(id); if(!d[id]){ setErr(id,msg); errs++; } }
     need('customerName','ስምዎን ያስገቡ · Enter your full name.');
     need('orgName','ድርጅቱን ይምረጡ · Choose the shop.');
-    need('fromBank','ባንኩን ይምረጡ · Choose your bank.');
+    d.fromBank = $('fromBank').value==='__other' ? val('fromBankOther') : val('fromBank');
+    if(!d.fromBank){ setErr('fromBank','ባንኩን ይምረጡ · Choose your bank.'); errs++; }
     need('toBank','ገንዘቡ የገባበትን ባንክ ይምረጡ · Choose the bank you deposited to.');
     need('payerName','ስም ያስገቡ · Enter who the purchase is for.');
-    d.addressee=val('addressee');
+    d.addressee=CFG.addressee||'';
     var amt=Number(val('amount').replace(/,/g,''));
     if(!(amt>0)){ setErr('amount','ትክክለኛ መጠን ያስገቡ · Enter an amount, e.g. 37700.00'); errs++; } else d.amount=amt;
     ['fromAccount','toAccount'].forEach(function(id){
@@ -652,5 +657,3 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0crKKyCMmOsr8DT9Fmkg
 </script>
 </body>
 </html>
-
-
